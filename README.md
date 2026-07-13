@@ -56,7 +56,7 @@ every view; all KPIs and charts recompute live.
 ## Quickstart
 
 ```bash
-git clone https://github.com/<your-username>/procurement-spend-analysis-dashboard.git
+git clone https://github.com/dytcoke23/procurement-spend-analysis-dashboard.git
 cd procurement-spend-analysis-dashboard
 
 python -m venv venv
