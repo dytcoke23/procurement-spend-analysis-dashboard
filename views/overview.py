@@ -34,20 +34,20 @@ c6.metric("Identified savings", charts.money(savings),
           help="Total addressable savings — see the Savings Opportunities page")
 
 st.plotly_chart(charts.monthly_spend_line(analytics.monthly_spend(filtered)),
-                use_container_width=True)
+                width="stretch")
 
 left, right = st.columns(2)
 with left:
     st.plotly_chart(charts.category_spend_bar(analytics.spend_by_category(filtered)),
-                    use_container_width=True)
+                    width="stretch")
 with right:
     st.plotly_chart(charts.top_suppliers_bar(analytics.top_suppliers(filtered)),
-                    use_container_width=True)
+                    width="stretch")
 
 left2, right2 = st.columns(2)
 with left2:
     st.plotly_chart(charts.country_spend_bar(analytics.spend_by_country(filtered)),
-                    use_container_width=True)
+                    width="stretch")
 with right2:
     st.subheader("Concentration warnings")
     single = analytics.single_source_categories(filtered)
@@ -68,6 +68,6 @@ with right2:
 with st.expander("Browse filtered purchase orders"):
     st.dataframe(
         filtered.drop(columns=["month", "year"]).sort_values("order_date", ascending=False),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )

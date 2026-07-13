@@ -31,7 +31,7 @@ st.metric(
 
 st.dataframe(
     summary,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "opportunity": "Opportunity",
@@ -51,7 +51,7 @@ st.caption(
 bench = analytics.item_price_benchmark(filtered).head(15)
 st.dataframe(
     bench[["category", "item", "spend", "avg_price", "benchmark_price", "savings"]],
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "category": "Category",
@@ -72,7 +72,7 @@ m2.metric("Share of all spend", f"{maverick['off_contract_share']:.1%}")
 m3.metric("Recovery potential", charts.money(maverick["estimated_savings"]),
           help="Assumes 5% price uplift is paid on off-contract purchases")
 st.plotly_chart(charts.maverick_bu_bar(maverick["by_business_unit"]),
-                use_container_width=True)
+                width="stretch")
 
 # ---------------------------------------------------------------------------
 st.subheader("3 · Tail supplier consolidation")
@@ -97,7 +97,7 @@ else:
     )
     st.dataframe(
         dupes,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "po_id": "PO",

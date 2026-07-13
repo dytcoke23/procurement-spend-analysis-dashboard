@@ -18,7 +18,7 @@ if filtered.empty:
     st.warning("No purchase orders match the current filters.")
     st.stop()
 
-st.plotly_chart(charts.category_treemap(filtered), use_container_width=True)
+st.plotly_chart(charts.category_treemap(filtered), width="stretch")
 
 st.subheader("Price inflation watch")
 price_idx = analytics.category_price_index(filtered)
@@ -33,7 +33,7 @@ selected = st.multiselect(
 )
 if selected:
     st.plotly_chart(charts.price_index_lines(price_idx, selected),
-                    use_container_width=True)
+                    width="stretch")
     st.caption(
         "Each category's index is the spend-weighted average of its items' "
         "unit prices, indexed to that item's first three observed months "
@@ -51,7 +51,7 @@ st.caption(
 bench = analytics.item_price_benchmark(filtered)
 st.dataframe(
     bench,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "category": "Category",

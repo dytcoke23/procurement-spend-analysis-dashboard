@@ -11,7 +11,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import analytics
 from src.config import DATA_PATH
 from src.data_loader import load_purchase_orders
-from src.risk_features import FEATURE_COLS, build_supplier_features, composite_score
+from src.risk_features import (
+    FEATURE_COLS,
+    build_supplier_features,
+    composite_score,
+    risk_tier,
+)
 
 
 @pytest.fixture()
@@ -130,7 +135,7 @@ def test_risk_features_flag_bad_supplier(df):
     features = build_supplier_features(df)
     assert set(FEATURE_COLS) <= set(features.columns)
     scores = composite_score(features)
-    by_name = dict(zip(features["supplier_name"], scores))
+    by_name = dict(zip(features["supplier_name"], scores, strict=True))
     # Beta was late, rejected and off-contract: must outscore Alpha.
     assert by_name["Beta"] > by_name["Alpha"]
 
@@ -146,3 +151,40 @@ def test_real_dataset_loads():
     assert expected <= set(real.columns)
     assert len(real) > 40_000
     assert real["line_total"].min() >= 0
+
+
+def test_risk_tier_thresholds_are_inclusive():
+    tiers = risk_tier(pd.Series([44.9, 45.0, 69.9, 70.0])).astype("string").tolist()
+    assert tiers == ["Low", "Medium", "Medium", "High"]
+
+
+def test_item_average_price_is_quantity_weighted(df):
+    bench = analytics.item_price_benchmark(df)
+    widget = bench.loc[bench["item"] == "Widget"].iloc[0]
+    expected = df.loc[df["item"] == "Widget", "line_total"].sum() / df.loc[
+        df["item"] == "Widget", "quantity"
+    ].sum()
+    assert widget["avg_price"] == pytest.approx(expected)
+
+
+def test_empty_breakdowns_do_not_divide_by_zero(df):
+    empty = df.iloc[0:0]
+    assert analytics.spend_by_category(empty).empty
+    assert analytics.supplier_pareto(empty).empty
+
+
+def test_loader_rejects_missing_columns(tmp_path):
+    path = tmp_path / "invalid.csv"
+    pd.DataFrame({"po_id": ["PO-1"]}).to_csv(path, index=False)
+    with pytest.raises(ValueError, match="missing columns"):
+        load_purchase_orders(path)
+
+
+def test_loader_rejects_inconsistent_line_total(df, tmp_path):
+    path = tmp_path / "invalid-total.csv"
+    raw = df.drop(columns=["month", "year", "delay_days", "on_time"]).copy()
+    raw["payment_terms"] = "Net 30"
+    raw.loc[raw.index[0], "line_total"] += 10
+    raw.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="Line totals"):
+        load_purchase_orders(path)

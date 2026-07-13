@@ -78,7 +78,8 @@ def spend_by_category(df: pd.DataFrame) -> pd.DataFrame:
         .rename(columns={"line_total": "spend"})
         .sort_values("spend", ascending=False)
     )
-    out["share"] = out["spend"] / out["spend"].sum()
+    total = out["spend"].sum()
+    out["share"] = out["spend"] / total if total else 0.0
     return out
 
 
@@ -113,7 +114,7 @@ def supplier_pareto(df: pd.DataFrame) -> pd.DataFrame:
         .reset_index(drop=True)
     )
     total = out["spend"].sum()
-    out["share"] = out["spend"] / total
+    out["share"] = out["spend"] / total if total else 0.0
     out["cumulative_share"] = out["share"].cumsum()
     out["rank"] = np.arange(1, len(out) + 1)
     return out
@@ -142,10 +143,11 @@ def category_price_index(df: pd.DataFrame) -> pd.DataFrame:
     """
     item_month = (
         df.groupby(["category", "item", "month"])
-        .agg(avg_price=("unit_price", "mean"), spend=("line_total", "sum"))
+        .agg(spend=("line_total", "sum"), quantity=("quantity", "sum"))
         .reset_index()
         .sort_values("month")
     )
+    item_month["avg_price"] = item_month["spend"] / item_month["quantity"]
 
     baseline = (
         item_month.groupby(["category", "item"])["avg_price"]
@@ -182,12 +184,12 @@ def item_price_benchmark(df: pd.DataFrame) -> pd.DataFrame:
             spend=("line_total", "sum"),
             quantity=("quantity", "sum"),
             suppliers=("supplier_name", "nunique"),
-            avg_price=("unit_price", "mean"),
             benchmark_price=("unit_price", lambda s: s.quantile(PRICE_BENCHMARK_QUANTILE)),
         )
         .reset_index()
     )
     stats = stats[stats["suppliers"] >= MIN_SUPPLIERS_FOR_BENCHMARK].copy()
+    stats["avg_price"] = stats["spend"] / stats["quantity"]
 
     merged = df.merge(
         stats[["category", "item", "benchmark_price"]], on=["category", "item"]
@@ -292,7 +294,10 @@ def savings_summary(df: pd.DataFrame) -> pd.DataFrame:
         },
         {
             "opportunity": "Tail supplier consolidation",
-            "description": f"Consolidate {tail['tail_suppliers']} tail suppliers holding the last 5% of spend",
+            "description": (
+                f"Consolidate {tail['tail_suppliers']} tail suppliers holding "
+                "the last 5% of spend"
+            ),
             "estimated_savings": tail["estimated_savings"],
         },
         {

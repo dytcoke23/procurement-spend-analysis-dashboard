@@ -1,5 +1,7 @@
 """Supplier Analysis — concentration, scorecards and per-supplier drill-down."""
 
+import math
+
 import streamlit as st
 
 from src import analytics, charts
@@ -19,9 +21,8 @@ if filtered.empty:
     st.stop()
 
 pareto = analytics.supplier_pareto(filtered)
-top20_share = pareto["cumulative_share"].iloc[
-    min(int(len(pareto) * 0.2), len(pareto) - 1)
-]
+top20_count = max(1, math.ceil(len(pareto) * 0.2))
+top20_share = pareto["cumulative_share"].iloc[top20_count - 1]
 
 c1, c2, c3 = st.columns(3)
 c1.metric("Suppliers in selection", f"{len(pareto):,}")
@@ -29,14 +30,14 @@ c2.metric("Top-20% suppliers hold", f"{top20_share:.0%} of spend")
 suppliers_to_80 = int((pareto["cumulative_share"] < 0.8).sum()) + 1
 c3.metric("Suppliers covering 80% of spend", f"{suppliers_to_80}")
 
-st.plotly_chart(charts.pareto_chart(pareto), use_container_width=True)
+st.plotly_chart(charts.pareto_chart(pareto), width="stretch")
 
 st.subheader("Supplier scorecard")
 st.caption("Sortable performance table — click a column header to rank by it.")
 scorecard = analytics.supplier_scorecard(filtered)
 st.dataframe(
     scorecard,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "supplier_name": "Supplier",
@@ -69,7 +70,7 @@ d4.metric("Quality reject rate", f"{row['reject_rate']:.1%}")
 left, right = st.columns(2)
 with left:
     st.plotly_chart(charts.supplier_monthly_trend(filtered, supplier),
-                    use_container_width=True)
+                    width="stretch")
 with right:
     st.plotly_chart(charts.delay_distribution(filtered, supplier),
-                    use_container_width=True)
+                    width="stretch")

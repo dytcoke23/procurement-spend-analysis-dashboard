@@ -90,6 +90,7 @@ def risk_tier(score: pd.Series) -> pd.Series:
         score,
         bins=[-np.inf, RISK_MEDIUM_THRESHOLD, RISK_HIGH_THRESHOLD, np.inf],
         labels=["Low", "Medium", "High"],
+        right=False,
     )
 
 

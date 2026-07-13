@@ -178,7 +178,7 @@ def build_suppliers(rng: np.random.Generator) -> pd.DataFrame:
     rows = []
     used_names: set[str] = set()
     supplier_id = 1
-    for category, items in CATALOG.items():
+    for category in CATALOG:
         # Machinery is intentionally single-sourced (concentration risk);
         # other categories have a healthy supplier base.
         n_suppliers = 2 if category == "Machinery" else int(rng.integers(10, 16))
@@ -336,9 +336,13 @@ def generate_orders(suppliers: pd.DataFrame, rng: np.random.Generator) -> pd.Dat
     dupes = df.sample(n=40, random_state=SEED).copy()
     shift = rng.integers(1, 3, size=len(dupes))
     dupes["order_date"] = [
-        d + timedelta(days=int(s)) for d, s in zip(dupes["order_date"], shift)
+        d + timedelta(days=int(s))
+        for d, s in zip(dupes["order_date"], shift, strict=True)
     ]
-    dupes["po_id"] = [f"PO-{d.year}-{po_counter + i:05d}" for i, d in enumerate(dupes["order_date"])]
+    dupes["po_id"] = [
+        f"PO-{d.year}-{po_counter + i:05d}"
+        for i, d in enumerate(dupes["order_date"])
+    ]
     df = pd.concat([df, dupes], ignore_index=True)
 
     return df.sort_values("order_date").reset_index(drop=True)

@@ -166,7 +166,10 @@ def pareto_chart(pareto: pd.DataFrame, top_n: int = 40) -> go.Figure:
         name="Share of spend",
         marker=dict(color=CATEGORICAL[0]),
         customdata=p[["supplier_name", "spend"]],
-        hovertemplate="#%{x} %{customdata[0]}<br>Share: %{y:.1f}%<br>Spend: $%{customdata[1]:,.0f}<extra></extra>",
+        hovertemplate=(
+            "#%{x} %{customdata[0]}<br>Share: %{y:.1f}%<br>"
+            "Spend: $%{customdata[1]:,.0f}<extra></extra>"
+        ),
     )
     fig.add_scatter(
         x=p["rank"],

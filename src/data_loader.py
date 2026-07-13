@@ -2,21 +2,86 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 from src.config import DATA_PATH
 
 DATE_COLS = ["order_date", "promised_delivery_date", "actual_delivery_date"]
+REQUIRED_COLUMNS = {
+    "po_id",
+    *DATE_COLS,
+    "supplier_id",
+    "supplier_name",
+    "supplier_country",
+    "category",
+    "item",
+    "business_unit",
+    "unit_price",
+    "quantity",
+    "line_total",
+    "payment_terms",
+    "on_contract",
+    "quality_rejected",
+}
+BOOLEAN_COLUMNS = ["on_contract", "quality_rejected"]
+NUMERIC_COLUMNS = ["unit_price", "quantity", "line_total"]
 
 
-def load_purchase_orders(path=DATA_PATH) -> pd.DataFrame:
-    """Load the PO dataset and add derived columns. Pure function (testable)."""
-    df = pd.read_csv(path, parse_dates=DATE_COLS)
+def _parse_boolean(column: pd.Series, name: str) -> pd.Series:
+    """Parse common CSV boolean values and reject ambiguous input."""
+    if pd.api.types.is_bool_dtype(column):
+        return column.astype(bool)
+
+    normalized = column.astype("string").str.strip().str.lower()
+    mapping = {"true": True, "false": False, "1": True, "0": False}
+    invalid = normalized.notna() & ~normalized.isin(mapping)
+    if invalid.any():
+        values = ", ".join(sorted(normalized[invalid].dropna().unique())[:3])
+        raise ValueError(f"Column '{name}' contains invalid boolean values: {values}")
+    return normalized.map(mapping).astype("boolean")
+
+
+def load_purchase_orders(path: str | Path = DATA_PATH) -> pd.DataFrame:
+    """Load, validate, and enrich a purchase-order CSV."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Purchase-order dataset not found: {path}")
+
+    df = pd.read_csv(path)
+    missing = sorted(REQUIRED_COLUMNS - set(df.columns))
+    if missing:
+        raise ValueError(f"Purchase-order dataset is missing columns: {', '.join(missing)}")
+    if df.empty:
+        raise ValueError("Purchase-order dataset contains no rows")
+
+    for column in DATE_COLS:
+        df[column] = pd.to_datetime(df[column], errors="raise")
+    for column in NUMERIC_COLUMNS:
+        df[column] = pd.to_numeric(df[column], errors="raise")
+    for column in BOOLEAN_COLUMNS:
+        df[column] = _parse_boolean(df[column], column)
+
+    required_values = REQUIRED_COLUMNS - {"actual_delivery_date"}
+    null_columns = sorted(column for column in required_values if df[column].isna().any())
+    if null_columns:
+        raise ValueError(
+            "Purchase-order dataset contains missing required values in: "
+            + ", ".join(null_columns)
+        )
+    if (df[["unit_price", "quantity", "line_total"]] < 0).any().any():
+        raise ValueError("Prices, quantities, and line totals must be non-negative")
+    expected_total = df["unit_price"] * df["quantity"]
+    if not np.allclose(df["line_total"], expected_total, rtol=1e-6, atol=0.01):
+        raise ValueError("Line totals must equal unit price multiplied by quantity")
+
     df["month"] = df["order_date"].dt.to_period("M").dt.to_timestamp()
     df["year"] = df["order_date"].dt.year
     df["delay_days"] = (df["actual_delivery_date"] - df["promised_delivery_date"]).dt.days
-    df["on_time"] = df["delay_days"] <= 0
+    df["on_time"] = (df["delay_days"] <= 0).astype("boolean")
     return df
 
 

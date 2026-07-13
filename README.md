@@ -1,7 +1,7 @@
 # Procurement Spend Analysis Dashboard
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B?logo=streamlit&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.51%2B-FF4B4B?logo=streamlit&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-5.24%2B-3F4F75?logo=plotly&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5%2B-F7931E?logo=scikitlearn&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
@@ -69,12 +69,35 @@ streamlit run app.py
 The app opens at `http://localhost:8501`. The dataset and trained model are
 committed, so it works immediately — no generation or training step needed.
 
+## Tech stack
+
+| Layer | Technology | Role |
+|---|---|---|
+| Application | Python 3.11+ | Analytics, feature engineering and orchestration |
+| Dashboard | Streamlit 1.51+ | Multi-page UI, filters, caching and tables |
+| Data | Pandas, NumPy | Validation, aggregation and vectorised calculations |
+| Visualisation | Plotly | Interactive trends, Pareto, treemap and risk charts |
+| Machine learning | scikit-learn | StandardScaler + Isolation Forest supplier anomaly model |
+| Model persistence | Joblib | Versioned local model artifact |
+| Quality | Pytest, Ruff, GitHub Actions | Regression tests, linting and Python 3.11/3.14 CI |
+
+The app is intentionally self-contained: no database, cloud credentials, API keys or
+external services are required for the synthetic demo dataset.
+
 ### Regenerate the data or retrain the model
 
 ```bash
 python scripts/generate_data.py      # rebuild data/purchase_orders.csv (seeded, reproducible)
 python scripts/train_risk_model.py   # retrain models/vendor_risk_model.joblib
-pytest                               # run the analytics test suite
+```
+
+For development, install `requirements-dev.txt`, then run the full local quality gate:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m ruff check .
+python -m compileall -q app.py src views scripts tests
+python -m pytest -q
 ```
 
 ## The dataset
@@ -136,7 +159,20 @@ scripts/
 data/purchase_orders.csv   The dataset (committed for instant startup)
 models/                    Trained model artifact (joblib)
 tests/                     Pytest suite for the analytics core
+.github/workflows/ci.yml   Lint, compile and test matrix for pull requests
 ```
+
+## Data and security notes
+
+- The included data is synthetic and contains no personal or commercially sensitive data.
+- `joblib` model files should only be loaded from trusted sources; serialized Python objects
+  can execute code while loading.
+- Real datasets must retain the documented CSV schema. The loader rejects missing columns,
+  invalid booleans, negative financial values and inconsistent line totals before analysis.
+- Savings values are addressable estimates, not booked savings or financial advice. Validate
+  suspected duplicates and sourcing assumptions before taking action.
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
 
